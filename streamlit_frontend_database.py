@@ -1,14 +1,14 @@
 import importlib
 import streamlit as st 
-import LangGraph_backend_database as backend
-from langchain_core.messages import  HumanMessage
+import langgraph_tool_backend as backend
+from langchain_core.messages import  HumanMessage, AIMessage, ToolMessage
 import uuid
 
 if not hasattr(backend, 'retrieve_all_thread_names') or not hasattr(backend, 'save_thread_name'):
     backend = importlib.reload(backend)
 
 chatbot = backend.chatbot
-retrive_all_threads = backend.retrive_all_threads
+retrieve_all_threads = backend.retrieve_all_threads
 retrieve_all_thread_names = backend.retrieve_all_thread_names
 save_thread_name = backend.save_thread_name
 
@@ -16,6 +16,8 @@ save_thread_name = backend.save_thread_name
 
 def generate_thread_id():
      return str(uuid.uuid4())
+
+
 
 def reset_chat():
      thread_id= generate_thread_id()
@@ -51,7 +53,7 @@ if 'thread_id' not in st.session_state:
      st.session_state['thread_id'] = generate_thread_id()
 
 if  'chat_threads' not in st.session_state:
-     st.session_state['chat_threads'] = retrive_all_threads()
+     st.session_state['chat_threads'] = retrieve_all_threads()
 
 st.session_state['thread_names'] = retrieve_all_thread_names()
 
@@ -120,20 +122,52 @@ if user_input:
     with st.chat_message('user'):
         st.text(user_input)
 
-    CONFIG = {'configurable': {'thread_id': st.session_state['thread_id'] }}
+    CONFIG = {
+         "configurable": {'thread_id': st.session_state["thread_id"] },
+         "metadata": {
+              "thread_id": st.session_state["thread_id"]
+         },
+     }
 
-    #first add the massage to hsitory
-    with st.chat_message('assistant'):
+    # Assistant streaming block
+    with st.chat_message("assistant"):
+        # Use a mutable holder so the generator can set/modify it
+        status_holder = {"box": None}
 
-         
-        ai_message = st.write_stream(
-            message_chunk.content for message_chunk, metadata in chatbot.stream(
-                {'messages': [HumanMessage(content=user_input)]},
-                config = CONFIG,
-                stream_mode= 'messages'
+        def ai_only_stream():
+            for message_chunk, metadata in chatbot.stream(
+                {"messages": [HumanMessage(content=user_input)]},
+                config=CONFIG,
+                stream_mode="messages",
+            ):
+                # Lazily create & update the SAME status container when any tool runs
+                if isinstance(message_chunk, ToolMessage):
+                    tool_name = getattr(message_chunk, "name", "tool")
+                    if status_holder["box"] is None:
+                        status_holder["box"] = st.status(
+                            f"🔧 Using `{tool_name}` …", expanded=True
+                        )
+                    else:
+                        status_holder["box"].update(
+                            label=f"🔧 Using `{tool_name}` …",
+                            state="running",
+                            expanded=True,
+                        )
+
+                # Stream ONLY assistant tokens
+                if isinstance(message_chunk, AIMessage):
+                    yield message_chunk.content
+
+        ai_message = st.write_stream(ai_only_stream())
+
+        # Finalize only if a tool was actually used
+        if status_holder["box"] is not None:
+            status_holder["box"].update(
+                label="✅ Tool finished", state="complete", expanded=False
             )
-        )
-    
-    
-    st.session_state['message_history'].append({'role': 'assistant','content': ai_message})
+
+    # Save assistant message
+    st.session_state["message_history"].append(
+        {"role": "assistant", "content": ai_message}
+    )
     st.rerun()

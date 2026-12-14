@@ -1,3 +1,7 @@
+from dotenv import load_dotenv
+
+load_dotenv()
+
 from langgraph.graph import StateGraph,START,END
 # from langchain_openai import ChatOpenAI
 from langchain_ollama import ChatOllama 
@@ -34,3 +38,4 @@ graph.add_edge(START,'chat_node')
 graph.add_edge('chat_node',END)
 
 chatbot = graph.compile(checkpointer=checkpointer)
+

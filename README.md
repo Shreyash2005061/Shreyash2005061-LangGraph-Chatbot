@@ -31,8 +31,21 @@ A conversational chatbot with a Streamlit chat interface. It uses LangGraph to m
 3. Install the Python packages:
 
    ```powershell
-   python -m pip install streamlit langgraph langchain-ollama
+   python -m pip install streamlit langgraph langchain-ollama python-dotenv
    ```
+
+4. Configure LangSmith tracing in the project-root `.env` file:
+
+   ```dotenv
+   LANGCHAIN_TRACING_V2=true
+   LANGCHAIN_ENDPOINT=https://api.smith.langchain.com
+   LANGCHAIN_API_KEY=your_langsmith_api_key
+   LANGCHAIN_PROJECT=LangGraph chatbot
+   ```
+
+   The backend loads `.env` before creating the LangGraph model and graph, so
+   LangSmith records runs automatically. Keep `.env` private; `OPENAI_API_KEY`
+   is not needed while the app uses Ollama.
 
 ## Run
 

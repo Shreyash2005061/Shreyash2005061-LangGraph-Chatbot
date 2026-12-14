@@ -1,3 +1,9 @@
+import sqlite3
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
 from langgraph.graph import StateGraph,START,END
 # from langchain_openai import ChatOpenAI
 from langchain_ollama import ChatOllama 
@@ -7,7 +13,7 @@ from typing import  TypedDict, Annotated
 from pydantic import BaseModel,Field
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph.message import add_messages
-import sqlite3
+
 
 llm = ChatOllama(
     model="qwen2.5:latest"

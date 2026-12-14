@@ -30,3 +30,17 @@ if user_input:
     st.session_state['message_history'].append({'role': 'assistant','content': ai_message})
     with st.chat_message('assistant'):
             st.text(ai_message)
+
+
+
+
+
+
+
+for message_chunk, metadata in chatbot.stream(
+    {'message': [HumanMessage(content='what is the recipe to make a pasta')]},
+    CONFIG = {'configurable': {'thread_id': 'thread-1'}},
+    stream_mode= 'messages'
+):
+    if message_chunk.content:
+        print(message_chunk.content, end=" ",flush = True)
